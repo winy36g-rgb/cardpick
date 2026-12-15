@@ -1,5 +1,5 @@
 // 결제 카드 추천기 오프라인 캐시. 페이지를 고치면 VERSION 숫자를 올려 주세요.
-const VERSION = 'cardpick-v1';
+const VERSION = 'cardpick-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
