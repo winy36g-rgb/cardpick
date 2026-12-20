@@ -101,13 +101,13 @@
     const noCards = !S.owned.length;
     if (noCards && !S.settings.local.enabled && !S.settings.onnuri.enabled) {
       $('#view').innerHTML = `<div class="empty stack"><h2>먼저 내 카드를 등록해 주세요</h2><p>가지고 있는 카드를 고르면 결제할 때마다 가장 이득인 카드를 알려드려요.</p>
-        <div class="btns" style="justify-content:center"><button class="btn" data-act="go-cards">내 카드 추가</button><button class="btn ghost" data-act="restore">백업 복원</button></div></div>`;
+        <div class="btns" style="justify-content:center"><button class="btn" data-act="add-card">내 카드 고르기</button><button class="btn ghost" data-act="restore">백업 복원</button></div></div>`;
       return;
     }
     const names = allMerchants().map(m => `<option value="${esc(m.n)}">`).join('');
     $('#view').innerHTML = `
       <div class="stack">
-        ${noCards ? `<div class="card stack"><b>내 카드를 등록하면 카드별 혜택도 비교해 드려요</b><p class="small">지금은 상품권 혜택만 계산해요.</p><div class="btns"><button class="btn sm" type="button" data-act="go-cards">내 카드 추가</button><button class="btn sm ghost" type="button" data-act="restore">백업 복원</button></div></div>` : ''}
+        ${noCards ? `<div class="card stack"><b>내 카드를 등록하면 카드별 혜택도 비교해 드려요</b><p class="small">지금은 상품권 혜택만 계산해요.</p><div class="btns"><button class="btn sm" type="button" data-act="add-card">내 카드 고르기</button><button class="btn sm ghost" type="button" data-act="restore">백업 복원</button></div></div>` : ''}
         <label for="q">결제처 (매장 또는 사이트)<input id="q" type="text" list="mlist" autocomplete="off" placeholder="예: 쿠팡, GS25, 동네 병원" value="${esc(ui.q)}"><datalist id="mlist">${names}</datalist></label>
         <div class="chips" id="quick">${quickList().map(x => `<button class="chip" type="button" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
         <div class="row2">
@@ -247,7 +247,7 @@
     }).join('');
     const kpassOpts = S.owned.filter(i => { const c = cardOf(i.cardId); return c && c.kpass; });
     $('#view').innerHTML = `
-      <div class="btns"><button class="btn" data-act="add-card">+ 카드 추가</button><button class="btn ghost" data-act="new-card">직접 입력</button><button class="btn ghost" data-act="import-card">공유 코드 붙여넣기</button></div>
+      <div class="btns"><button class="btn" data-act="add-card">내 카드 고르기 (${S.owned.length}장)</button></div>
       <div class="list" style="margin-top:14px">${cards || '<p class="empty">아직 등록한 카드가 없어요.</p>'}</div>
       <h2>K-패스</h2>
       <div class="panel stack"><label>교통비 환급 받는 카드<select id="kpass"><option value="">없음</option>${kpassOpts.map(i => `<option value="${esc(i.uid)}"${S.settings.kpass === i.uid ? ' selected' : ''}>${esc(cardOf(i.cardId).name)}</option>`).join('')}</select></label>
@@ -267,26 +267,63 @@
   }
 
   /* 카드 추가 */
+  /* 내 카드 고르기: 전체 목록에서 체크로 선택, 없는 카드는 바로 직접 추가 */
   function openAddCard() {
-    const owned = new Set(S.owned.map(i => i.cardId));
-    dialog(`<div class="dlg-h"><h3>카드 추가</h3><button class="x" value="close" aria-label="닫기">×</button></div>
+    const ownedIds = new Set(S.owned.map(i => i.cardId));
+    const sel = new Set(ownedIds);
+    let type = '';
+    const pool = () => CAT.cards.concat(S.customCards);
+    dialog(`<div class="dlg-h"><h3>내 카드 고르기</h3><button class="x" value="close" aria-label="닫기">×</button></div>
       <input type="text" id="cs" placeholder="카드 이름이나 카드사 검색" autocomplete="off">
-      <div class="list" id="clist"></div>
-      <p class="small">찾는 카드가 없으면 ‘직접 입력’으로 만들 수 있어요. 데이터 버전 ${esc(CAT.version)}</p>`, f => {
+      <div class="seg" id="ctype">${[['', '전체'], ['check', '체크'], ['credit', '신용'], ['prepaid', '선불']].map(([v, n]) => `<button type="button" data-t="${v}" aria-pressed="${v === type}">${n}</button>`).join('')}</div>
+      <div id="clist" class="picklist"></div>
+      <div class="pickfoot">
+        <div class="btns"><button class="btn ghost sm" type="button" id="p_new">+ 목록에 없는 카드 직접 추가</button><button class="btn ghost sm" type="button" id="p_imp">공유 코드로 추가</button></div>
+        <button class="btn" type="button" id="p_done">완료</button>
+      </div>`, f => {
       const draw = () => {
         const t = E.norm($('#cs').value);
-        const list = CAT.cards.filter(c => !t || E.norm(c.name + c.issuer).includes(t));
-        $('#clist').innerHTML = list.map(c => `<div class="item"><span>${esc(c.name)}<br><span class="small">${esc(c.issuer)} · ${TYPE[c.type] || ''}${c.verify ? ' · 일부 확인 필요' : ''}</span></span>
-          <button class="btn sm" type="button" data-pick="${esc(c.id)}"${owned.has(c.id) ? ' disabled' : ''}>${owned.has(c.id) ? '보유' : '추가'}</button></div>`).join('') || '<p class="empty">검색 결과가 없어요</p>';
+        const list = pool().filter(c => (!type || c.type === type) && (!t || E.norm(c.name + (c.issuer || '')).includes(t)));
+        const by = {};
+        for (const c of list) (by[c.custom ? '직접 입력한 카드' : (c.issuer || '기타')] ||= []).push(c);
+        const keys = Object.keys(by).sort((x, y) => (x === '직접 입력한 카드') - (y === '직접 입력한 카드') || x.localeCompare(y, 'ko'));
+        $('#clist').innerHTML = keys.map(k => `<p class="pick-h">${esc(k)}</p>` + by[k].map(c => `<label class="pick${sel.has(c.id) ? ' on' : ''}"><input type="checkbox" data-c="${esc(c.id)}"${sel.has(c.id) ? ' checked' : ''}>
+            <span>${esc(c.name)}<br><span class="small">${TYPE[c.type] || ''}${c.fee ? ' · 연회비 ' + won(c.fee) : ''}${c.verify || (c.benefits || []).some(b => b.verify) ? ' · 일부 확인 필요' : ''}</span></span></label>`).join('')).join('')
+          || `<div class="empty"><p>‘${esc($('#cs').value)}’ 카드가 목록에 없어요.</p><button class="btn sm" type="button" id="p_new2">이 이름으로 직접 추가</button></div>`;
+        const n2 = $('#p_new2'); if (n2) n2.addEventListener('click', () => newCard($('#cs').value.trim()));
+        $('#p_done').textContent = '완료 · ' + sel.size + '장 선택';
       };
-      $('#cs').addEventListener('input', draw); draw();
-      f.addEventListener('click', e => {
-        const b = e.target.closest('[data-pick]'); if (!b) return;
-        const c = cardOf(b.dataset.pick);
-        S.owned.push({ uid: uid(), cardId: c.id, tier: Math.min(1, (c.tiers || [0]).length - 1), opts: {} });
-        if (c.kpass && !S.settings.kpass) S.settings.kpass = S.owned[S.owned.length - 1].uid;
-        save(); toast(c.name + ' 추가'); closeDlg(); render();
+      const apply = () => {
+        let add = 0, del = 0;
+        for (const id of sel) if (!ownedIds.has(id)) {
+          const c = cardOf(id); if (!c) continue;
+          const inst = { uid: uid(), cardId: id, tier: Math.min(1, (c.tiers || [0]).length - 1), opts: {} };
+          S.owned.push(inst); add++;
+          if (c.kpass && !S.settings.kpass) S.settings.kpass = inst.uid;
+        }
+        const keep = S.owned.filter(i => sel.has(i.cardId) || !cardOf(i.cardId));
+        del = S.owned.length - keep.length; S.owned = keep;
+        if (S.settings.kpass && !S.owned.some(i => i.uid === S.settings.kpass)) S.settings.kpass = '';
+        save();
+        return { add, del };
+      };
+      const newCard = name => { apply(); openCardEditor(null, { name, after: openAddCard }); };
+      $('#cs').addEventListener('input', draw);
+      $('#ctype').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; type = b.dataset.t; document.querySelectorAll('#ctype button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+      $('#clist').addEventListener('change', e => {
+        const x = e.target.closest('[data-c]'); if (!x) return;
+        if (x.checked) sel.add(x.dataset.c); else sel.delete(x.dataset.c);
+        x.closest('.pick').classList.toggle('on', x.checked);
+        $('#p_done').textContent = '완료 · ' + sel.size + '장 선택';
       });
+      $('#p_new').addEventListener('click', () => newCard($('#cs').value.trim()));
+      $('#p_imp').addEventListener('click', () => { apply(); importCard(); });
+      $('#p_done').addEventListener('click', () => {
+        const r = apply(); closeDlg();
+        toast(r.add || r.del ? [r.add ? r.add + '장 추가' : '', r.del ? r.del + '장 뺌' : ''].filter(Boolean).join(' · ') : '바뀐 카드가 없어요');
+        render();
+      });
+      draw();
     });
   }
 
@@ -316,8 +353,9 @@
       <label class="tg"><input type="checkbox" data-f="stack"${b.stack ? ' checked' : ''}>다른 혜택과 중복 적용 (추가 할인)</label>
     </div>`;
   }
-  function openCardEditor(card) {
-    const c = card ? JSON.parse(JSON.stringify(card)) : { id: 'c_' + uid(), custom: true, issuer: '', name: '', type: 'credit', fee: 0, tiers: [0], benefits: [] };
+  function openCardEditor(card, o) {
+    o = o || {};
+    const c = card ? JSON.parse(JSON.stringify(card)) : { id: 'c_' + uid(), custom: true, issuer: '', name: o.name || '', type: 'credit', fee: 0, tiers: [0], benefits: [] };
     const gcap = c.groups && c.groups.all ? (Array.isArray(c.groups.all.cap) ? c.groups.all.cap.join(',') : c.groups.all.cap) : '';
     dialog(`<div class="dlg-h"><h3>${card ? '카드 수정' : '카드 직접 입력'}</h3><button class="x" value="close" aria-label="닫기">×</button></div>
       <div class="row2"><label>카드 이름<input type="text" id="e_name" value="${esc(c.name)}" required></label><label>카드사<input type="text" id="e_iss" value="${esc(c.issuer)}"></label></div>
@@ -360,7 +398,7 @@
         });
         const i = S.customCards.findIndex(x => x.id === c.id);
         if (i >= 0) S.customCards[i] = c; else { S.customCards.push(c); S.owned.push({ uid: uid(), cardId: c.id, tier: Math.min(1, c.tiers.length - 1), opts: {} }); }
-        save(); closeDlg(); toast('저장했어요'); render();
+        save(); closeDlg(); toast('저장했어요'); render(); if (o.after) o.after();
       });
     });
   }

@@ -80,3 +80,12 @@ dialog form{padding:16px;display:grid;gap:12px}
 details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 details summary{cursor:pointer;font-weight:700;min-height:28px}
 details p,details li{color:var(--soft);font-size:14px;margin-top:6px}
+
+/* 내 카드 고르기 */
+.picklist{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:52vh;overflow:auto;padding-right:2px}
+.pick-h{margin:10px 0 2px;font-size:13px;color:var(--soft);font-weight:700}
+.pick{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--deep);font-weight:400;cursor:pointer}
+.pick input{width:22px;height:22px;accent-color:var(--pink);flex:none}
+.pick.on{border-color:var(--sky)}
+.pickfoot{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pickfoot>.btn{width:100%}
