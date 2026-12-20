@@ -48,8 +48,8 @@
 
   /* ---------- 카드 데이터 ---------- */
   async function loadCatalog() {
-    let bundled = null;
-    try { bundled = await (await fetch('data/catalog.json')).json(); } catch (e) { /* 번들 없음 */ }
+    let bundled = validCatalog(window.CARDPICK_CATALOG) ? window.CARDPICK_CATALOG : null;
+    if (!bundled) try { bundled = await (await fetch('catalog.json')).json(); } catch (e) { /* 번들 없음 */ }
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem(CAT_KEY) || 'null'); } catch (e) { /* 무시 */ }
     CAT = (cached && (!bundled || cached.version > bundled.version)) ? cached : (bundled || cached || CAT);
@@ -58,11 +58,19 @@
   async function updateCatalog() {
     const url = (S.settings.dataUrl || '').trim();
     if (!url) { toast('설정에서 데이터 주소를 먼저 넣어 주세요'); return; }
-    try {
+    const get = async u => {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
-      const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { signal: ctl.signal, cache: 'no-store' });
-      clearTimeout(t);
-      const c = await res.json();
+      try { const res = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { signal: ctl.signal, cache: 'no-store' }); if (!res.ok) throw new Error(res.status); return await res.json(); }
+      finally { clearTimeout(t); }
+    };
+    try {
+      let c;
+      try { c = await get(url); }
+      catch (e) { // 예전 주소(/data/catalog.json)면 새 위치(/catalog.json)로 다시 시도
+        if (!/\/data\/catalog\.json$/.test(url)) throw e;
+        c = await get(url.replace(/\/data\/catalog\.json$/, '/catalog.json'));
+        S.settings.dataUrl = url.replace(/\/data\/catalog\.json$/, '/catalog.json');
+      }
       if (!validCatalog(c)) throw new Error('형식이 맞지 않아요');
       const newer = c.version !== CAT.version;
       CAT = c; localStorage.setItem(CAT_KEY, JSON.stringify(c));
@@ -282,6 +290,7 @@
         <button class="btn" type="button" id="p_done">완료</button>
       </div>`, f => {
       const draw = () => {
+        if (!CAT.cards.length) { $('#clist').innerHTML = '<div class="empty"><p>카드 데이터를 불러오지 못했어요.</p><button class="btn sm" type="button" data-act="update">카드 정보 다시 받기</button></div>'; return; }
         const t = E.norm($('#cs').value);
         const list = pool().filter(c => (!type || c.type === type) && (!t || E.norm(c.name + (c.issuer || '')).includes(t)));
         const by = {};
@@ -318,6 +327,7 @@
       });
       $('#p_new').addEventListener('click', () => newCard($('#cs').value.trim()));
       $('#p_imp').addEventListener('click', () => { apply(); importCard(); });
+      f.addEventListener('click', e => { if (e.target.closest('#clist [data-act="update"]')) updateCatalog().then(draw); });
       $('#p_done').addEventListener('click', () => {
         const r = apply(); closeDlg();
         toast(r.add || r.del ? [r.add ? r.add + '장 추가' : '', r.del ? r.del + '장 뺌' : ''].filter(Boolean).join(' · ') : '바뀐 카드가 없어요');
@@ -476,7 +486,7 @@
     $('#view').innerHTML = `
       <h2>정보 최신화</h2>
       <div class="panel stack"><p>카드 데이터 <b>${esc(CAT.version)}</b> (${esc(CAT.updated || '')})</p>
-        <label>데이터 주소<input type="url" id="dataUrl" value="${esc(S.settings.dataUrl)}" placeholder="https://아이디.github.io/cardpick/data/catalog.json"></label>
+        <label>데이터 주소<input type="url" id="dataUrl" value="${esc(S.settings.dataUrl)}" placeholder="https://아이디.github.io/cardpick/catalog.json"></label>
         <button class="btn" data-act="update">카드 정보 최신화</button>
         <p class="small">${S.settings.lastCheck ? '마지막 확인 ' + esc(new Date(S.settings.lastCheck).toLocaleString('ko-KR')) : '운영자가 공식 공시를 보고 갱신한 데이터를 내려받아요.'}</p></div>
       <h2>연말정산</h2>

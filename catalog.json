@@ -1,7 +1,7 @@
 {
  "version": "2026.12.19-2",
  "updated": "2026-12-19",
- "dataUrl": "https://winy36g-rgb.github.io/cardpick/data/catalog.json",
+ "dataUrl": "https://winy36g-rgb.github.io/cardpick/catalog.json",
  "reportUrl": "https://github.com/winy36g-rgb/cardpick/issues/new",
  "note": "카드사 공식 상품설명서·공시를 기준으로 운영자가 직접 정리한 데이터입니다. verify:true 항목은 공식 상품설명서와 대조가 필요합니다.",
  "categories": {
