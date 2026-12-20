@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.winy36g.cardpick",
+  "appName": "카드추천",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0a2540" },
+  "ios": { "backgroundColor": "#0a2540", "contentInset": "never" }
+}

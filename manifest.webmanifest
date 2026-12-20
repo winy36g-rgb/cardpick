@@ -1,5 +1,5 @@
 {
-  "name": "결제 카드 추천기",
+  "name": "카드추천",
   "short_name": "카드추천",
   "description": "결제처와 금액을 넣으면 내 카드 중 가장 이득인 카드를 추천해요.",
   "lang": "ko",
@@ -10,8 +10,8 @@
   "background_color": "#0a2540",
   "theme_color": "#0a2540",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

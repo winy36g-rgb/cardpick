@@ -1,0 +1,24 @@
+{
+  "name": "cardpick-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "결제처와 금액을 넣으면 내 카드 중 가장 이득인 카드를 추천하는 앱",
+  "scripts": {
+    "test": "node test/engine.test.js && node test/universal.test.js",
+    "serve": "npx http-server www -p 8080 -c-1",
+    "sync": "npx cap sync",
+    "android": "npx cap open android",
+    "ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

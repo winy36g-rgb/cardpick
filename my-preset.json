@@ -1,0 +1,31 @@
+{
+  "format": "cardpick-backup",
+  "version": 1,
+  "owned": [
+    {"uid":"toss","cardId":"toss_kpass","tier":0,"opts":{"switch":"offline"}},
+    {"uid":"kbank","cardId":"kbank_one","tier":0,"opts":{"cashback":"here"}},
+    {"uid":"kakao","cardId":"kakao_the","tier":0,"opts":{"mode":"brand"}},
+    {"uid":"mg","cardId":"mg_better","tier":1},
+    {"uid":"nori","cardId":"kb_happynori","tier":2},
+    {"uid":"nh","cardId":"nh_happy","tier":0,"events":[{"id":"ev1","label":"12월 이벤트: 15만원 쓰면 16만원 캐시백","goal":150000,"reward":160000,"start":"2026-12-01","until":"2026-12-31","used":0}]},
+    {"uid":"rpm","cardId":"shinhan_rpm","tier":2},
+    {"uid":"vita","cardId":"samsung_vita","tier":2}
+  ],
+  "customCards": [],
+  "userMerchants": [
+    {"id":"u_tangjeong_ent","n":"탕정열린이비인후과","a":["탕정열린","열린이비인후과"],"ch":"off","cats":["hospital"],"local":false,"onnuri":false},
+    {"id":"u_onbit","n":"온빛약국","a":["온빛"],"ch":"off","cats":["pharmacy"],"local":false,"onnuri":true}
+  ],
+  "merchantFlags": {},
+  "ledger": [],
+  "settings": {
+    "tax": {"on": true, "rate": 0.165, "over25": true, "limitLeft": true, "u7k": true},
+    "kpass": "toss",
+    "kpassRate": 0.2,
+    "local": {"enabled": true, "name": "아산페이", "rate": 0.10, "balance": true},
+    "onnuri": {"enabled": true, "name": "온누리상품권", "rate": 0.10, "balance": true},
+    "fuelPrice": 1700,
+    "lpgPrice": 1100,
+    "dataUrl": "https://winy36g-rgb.github.io/cardpick/data/catalog.json"
+  }
+}
